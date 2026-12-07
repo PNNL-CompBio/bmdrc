@@ -14,9 +14,7 @@ __author__ = "David Degnan"
 ## Package built following the guidance from here: https://packaging.python.org/en/latest/tutorials/packaging-projects/
 
 class DataClass(object):
-    '''
-    An abstract class for some bmdrc datatypes
-    '''
+    '''An abstract class for some bmdrc datatypes, including LPR and binary data.'''
     
     ############################
     ## PRE-PROCESSING MODULES ##
@@ -87,17 +85,16 @@ class DataClass(object):
         report_binary(self, out_folder, report_name, file_type)
 
 class BinaryClass(DataClass):
-    '''
-    Generates a bmdrc object where input values are either a 0, 1, or NA. For propotional data, use ProportionalClass().
+    '''Generates a bmdrc object where input values are either a 0, 1, or NA. For propotional data, use ProportionalClass().
 
     
     Parameters
     ----------
-    df
+    df : pandas.DataFrame
         A pandas dataframe containing columns containing chemical, plate, well, concentration, endpoint (long format only), 
         value (long format only) information. If the data is in wide format, all additional columns are assumed to be endpoints.
 
-    chemical
+    chemical : str
         A string indicating the name of the column containing the chemical IDs, which should be strings.
 
     plate
@@ -174,9 +171,6 @@ class BinaryClass(DataClass):
         
         # Make this column a string
         self._df[chemicalname] = self._df[chemicalname].astype(str)
-
-        if any([" " in x for x in self._df[chemicalname].unique()]):
-            raise Exception("spaces are not permitted in chemical names. Check this column in your dataframe.")
         self._chemical = chemicalname
 
     @plate.setter

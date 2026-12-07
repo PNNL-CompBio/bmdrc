@@ -772,6 +772,7 @@ def fit_continuous_models(self, fixed_intercept: float, aic_threshold: float, mo
     self.model_fitting_aic_threshold = aic_threshold
     self.model_fitting_model_selection = model_selection
     self.model_fitting_maxfev = maxfev
+    self.model_fitting_fixed_intercept = fixed_intercept
 
     # Pull dose_response
     dose_response = self.plate_groups[self.plate_groups["bmdrc.filter"] == "Keep"]
@@ -1065,24 +1066,26 @@ def gen_response_curve(self, chemical_name: str, endpoint_name: str, model: str,
     fig_name = "_" + clean_up(str(chemical_name)) + "_" + clean_up(str(endpoint_name)) + "_" + clean_up(str(model)) + "_curve_plot"
     setattr(self, fig_name, _curve_plot(self, model_obj, chemical_name, endpoint_name, model, add_bmds))
 
-def fits_table(self, fixed_intercept: float, path: str, maxfev: int = None):
+def fits_table(self, path: str = None, fixed_intercept: float = None, maxfev: int = None):
     '''
     Calculate several points along a curve for visualization purposes
 
     Parameters
     ----------
-    fixed_intercept
-        The value an intercept must pass through. Should match the value used in fit_models.
-
     path
         The path to write the curve fits file to
+
+    fixed_intercept
+        The value an intercept must pass through. Default (None) uses the value from fit_models.
 
     maxfev
         The maximum number of function evaluations per fit. Default (None) uses the value from fit_models, or 10000.
     
     '''
 
-    # Resolve maxfev, defaulting to the value used in fit_models
+    # Default to the settings used in fit_models so the curves match the selected models
+    if fixed_intercept is None:
+        fixed_intercept = getattr(self, "model_fitting_fixed_intercept", 0)
     if maxfev is None:
         maxfev = getattr(self, "model_fitting_maxfev", 10000)
 

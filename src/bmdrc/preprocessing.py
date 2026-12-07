@@ -1,5 +1,6 @@
 import pandas as pd
 import numpy as np
+import warnings
 
 __author__ = "David Degnan"
 
@@ -90,6 +91,9 @@ def endpoint_combine(self, endpoint_dict: dict):
     Combine endpoints and create new endpoints. For example, multiple 24 hour endpoints can be combined to create an "Any 24" endpoint.
     New endpoints are created with a binary or statement, meaning that if there is a 1 in any of the other endpoints, the resulting endpoint is a 1. Otherwise, it is 
     0 unless the other endpoints are all NA. Then the final value is NA.
+    Existing endpoints with the new endpoint's name are replaced. Missing input
+    endpoints trigger a warning and are skipped; if none of the inputs are found,
+    the new endpoint has NA values for all observed sample keys.
 
     Parameters
     ----------
@@ -109,25 +113,44 @@ def endpoint_combine(self, endpoint_dict: dict):
         if isinstance(endpoints, list) == False:
             endpoints = [endpoints]
 
-        # If endpoints are not in the data.frame, trigger error 
+        available_endpoints = self.df[self.endpoint].unique().tolist()
+        valid_endpoints = []
         for endpoint in endpoints: 
-            if (endpoint in self.df[self.endpoint].unique().tolist()) == False:
-                raise Exception(endpoint + " is not an endpoint in the DataClass object.")
+            if endpoint in available_endpoints:
+                valid_endpoints.append(endpoint)
 
-        # Combine endpoints 
-        sub_df = self.df[self.df[self.endpoint].isin(endpoints)].copy()
-        sub_df[self.endpoint] = new_name
-        sub_df = sub_df.groupby(by = [self.chemical, self.concentration, self.plate, self.well, self.endpoint], as_index = False).sum()
-        sub_df[self.value].values[sub_df[self.value] > 1] = 1 
+        if valid_endpoints:
+            sub_df = self.df[self.df[self.endpoint].isin(valid_endpoints)].copy()
+            sub_df[self.endpoint] = new_name
+            sub_df = sub_df.groupby(
+                by=[
+                    self.chemical,
+                    self.concentration,
+                    self.plate,
+                    self.well,
+                    self.endpoint,
+                ],
+                as_index=False,
+            ).sum(min_count = 1)
+            sub_df.loc[sub_df[self.value] > 1, self.value] = 1
+        else:
+            id_columns = [
+                self.chemical,
+                self.concentration,
+                self.plate,
+                self.well,
+            ]
+            sub_df = self.df.drop_duplicates(subset=id_columns).copy()
+            sub_df[self.endpoint] = new_name
+            sub_df[self.value] = np.nan
+
         return(sub_df)
 
     # Iterate through each dictionary entry 
     for NewEndpoint in endpoint_dict:
-
-        if NewEndpoint in self.df[self.endpoint].unique().tolist():
-            raise Exception(NewEndpoint + " is already an existing endpoint")
-        else:
-            self.df = pd.concat([self.df, new_endpoint(NewEndpoint, endpoint_dict[NewEndpoint])])
+        combined_endpoint = new_endpoint(NewEndpoint, endpoint_dict[NewEndpoint])
+        remaining_endpoints = self.df[self.df[self.endpoint] != NewEndpoint]
+        self.df = pd.concat([remaining_endpoints, combined_endpoint])
 
     ################################
     ## ADD ATTRIBUTES FOR REPORTS ##

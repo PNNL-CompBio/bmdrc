@@ -83,8 +83,8 @@ class ContinuousClass():
         dose_table(self, path)
 
     @abstractmethod
-    def output_fits_table(self, fixed_intercept, path = None, maxfev = None):
-        fits_table(self, fixed_intercept, path, maxfev)
+    def output_fits_table(self, path = None, fixed_intercept = None, maxfev = None):
+        fits_table(self, path, fixed_intercept, maxfev)
 
     @abstractmethod
     def report(self, out_folder, report_name = "Benchmark Dose Curves", file_type = ".md"):

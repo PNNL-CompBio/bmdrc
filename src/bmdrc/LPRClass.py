@@ -1,10 +1,11 @@
 import operator
+import warnings
 from abc import abstractmethod
 
 import numpy as np
 import pandas as pd
 
-from .BinaryClass import BinaryClass, DataClass
+from .BinaryClass import DataClass
 
 
 class LPRClass(DataClass):
@@ -45,9 +46,9 @@ class LPRClass(DataClass):
         concentration,
         time,
         value,
-        cycle_length=20.0,
-        cycle_cooldown=10.0,
-        starting_cycle="light",
+        cycle_length = 20.0,
+        cycle_cooldown = 10.0,
+        starting_cycle = "light",
     ):
         self.df = df
         self.chemical = chemical
@@ -284,7 +285,7 @@ class LPRClass(DataClass):
         # (handled gracefully by the left merge below)
         thresholds = (
             positive_controls.groupby([self._chemical, self._plate])[the_value]
-            .agg(Q1=lambda x: x.quantile(0.25), Q3=lambda x: x.quantile(0.75))
+            .agg(Q1=lambda x: x.quantile(0.25), Q3 = lambda x: x.quantile(0.75))
             .reset_index()
         )
         thresholds["IQR"] = thresholds["Q3"] - thresholds["Q1"]
@@ -298,8 +299,8 @@ class LPRClass(DataClass):
         #         can be detected on those plates). Left merge preserves row order.
         # --------------------------------------------------------------------------
         merged = working.merge(
-            thresholds, on=[self._chemical, self._plate], how="left"
-        )
+            thresholds, on = [self._chemical, self._plate], how = "left"
+        ) 
 
         # --------------------------------------------------------------------------
         # Step 3: Apply DIFFERENT classification rules for controls vs. exposed fish
@@ -499,7 +500,28 @@ class LPRClass(DataClass):
     # LPR-specific: Convert LPR continuous to Dichotomous
     def convert_LPR(self):
         """Wrapper function for all LPR-specific functions for calculating cycles,
-        AUC values, MOV values, and converting them to dichotomous values"""
+        AUC values, MOV values, and converting them to dichotomous values.
+        Repeated measurements with matching keys are averaged, ignoring missing values."""
+
+        keys = [
+            self._chemical,
+            self._plate,
+            self._concentration,
+            self._well,
+            self._time,
+        ]
+        dupes = self._df[self._df.duplicated(keys, keep=False)]
+        if not dupes.empty:
+            duplicate_key_count = len(dupes[keys].drop_duplicates())
+            warnings.warn(
+                f"Found {len(dupes)} duplicate LPR measurement rows across "
+                f"{duplicate_key_count} keys; averaging values and ignoring missing values.",
+                UserWarning,
+                stacklevel=2,
+            )
+            self._df = self._df.groupby(
+                keys, as_index=False, dropna=False, sort=False
+            )[self._value].mean()
 
         id_vars = [self._chemical, self._concentration, self._plate, self._well]
 

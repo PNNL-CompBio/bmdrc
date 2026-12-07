@@ -65,8 +65,13 @@ def benchmark_dose(self, path: str):
     # Add BMD10 and BMD50 flags
     BMDS_Final["BMD10_Flag"] = "Fail"
     BMDS_Final["BMD50_Flag"] = "Fail"
-    BMDS_Final.loc[(BMDS_Final["BMD10"] >= BMDS_Final["Min_Dose"]) & (BMDS_Final["BMD10"] <= BMDS_Final["Max_Dose"]), "BMD10_Flag"] = "Pass"
-    BMDS_Final.loc[(BMDS_Final["BMD50"] >= BMDS_Final["Min_Dose"]) & (BMDS_Final["BMD50"] <= BMDS_Final["Max_Dose"]), "BMD50_Flag"] = "Pass"
+
+    # A BMD between the control (0) and the lowest tested dose is an extrapolation, so use the lowest non-zero dose as the lower bound
+    lowest_dose = self.plate_groups[self.plate_groups[self.concentration] > 0].groupby("bmdrc.Endpoint.ID")[self.concentration].min()
+    lowest_dose = BMDS_Final["bmdrc.Endpoint.ID"].map(lowest_dose).fillna(BMDS_Final["Min_Dose"]).to_numpy()
+    for bmd in ["BMD10", "BMD50"]:
+        BMDS_Final.loc[(BMDS_Final[bmd] >= lowest_dose) & (BMDS_Final[bmd] <= BMDS_Final["Max_Dose"]), bmd + "_Flag"] = "Pass"
+        BMDS_Final.loc[(BMDS_Final[bmd] >= BMDS_Final["Min_Dose"]) & (BMDS_Final[bmd] < lowest_dose), bmd + "_Flag"] = "Fail - below lowest dose"
 
         ##################
     ## DATA QC FLAG ##
