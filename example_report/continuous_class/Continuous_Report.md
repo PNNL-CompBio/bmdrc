@@ -34,8 +34,6 @@ Controls with unusually high responses in negative control samples were filtered
 |---:|:---------|--------:|
 |  0 | Keep     |      26 |
 |  1 | Remove   |       7 |
-
-
 And here is the plot:
 ![Filter Negative Control](./filter_negative_control.png)
 
@@ -90,11 +88,10 @@ The following model fitting parameters were selected.
 
 Below is a summary table of the number of endpoints with a high quality fit and those with poor fit, as defined by each label below.
 
-| Modeled Flag                    |   Count |
-|:--------------------------------|--------:|
-| Pass                            |      22 |
-| Fail - other filter             |       8 |
-| Fail - correlation score filter |       3 |
+| Modeled Flag        |   Count |
+|:--------------------|--------:|
+| Pass                |      22 |
+| Fail - other filter |      11 |
 
 And here is a summary delineating the good and moderate fits,based off of the following properties.
 

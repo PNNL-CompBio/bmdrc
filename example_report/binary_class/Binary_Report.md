@@ -105,11 +105,10 @@ The following model fitting parameters were selected.
 
 Below is a summary table of the number of endpoints with a high quality fit and those with poor fit, as defined by each label below.
 
-| Modeled Flag                    |   Count |
-|:--------------------------------|--------:|
-| Pass                            |       8 |
-| Fail - correlation score filter |       2 |
-| Fail - other filter             |       1 |
+| Modeled Flag        |   Count |
+|:--------------------|--------:|
+| Pass                |       8 |
+| Fail - other filter |       3 |
 
 And here is a summary delineating the good and moderate fits,based off of the following properties.
 

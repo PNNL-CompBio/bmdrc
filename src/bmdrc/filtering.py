@@ -3,8 +3,6 @@ import matplotlib.pyplot as plt
 import scipy.stats as stats
 import numpy as np
 
-__author__ = "David Degnan"
-
 def make_plate_groups(self):
     '''Assigns plate groups based on the chemical, concentration, plate, and endpoint. 
     Used in filtering functions. This step should be completed after all pre-processing steps are finished. 
