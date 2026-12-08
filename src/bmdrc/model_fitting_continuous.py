@@ -29,16 +29,15 @@ class Continuous_Model():
     
     @abstractmethod
     def calculate_aic(self, y_obs: np.array, y_pred: np.array, params: np.array):
-        '''
-        Returns an AIC (Akaike Information Criterion) value for a fit dataset
+        '''Returns an AIC (Akaike Information Criterion) value for a fit dataset
         
         Parameters
         ----------
-        y_obs
+        y_obs : np.array
             the observed y (Response) variables as a numpy array
-        y_pred
+        y_pred : np.array
             the predicted y (Response) variables as a numpy array
-        params
+        params : np.array
             a numpy array of the parameters
 
         Returns
@@ -70,7 +69,7 @@ class Continuous_Model():
 
         Parameters
         ----------
-        percentage
+        percentage : float
             the percentage of the response, where 10 means 10%
 
         Returns
@@ -171,12 +170,11 @@ class Continuous_Model():
 class LinReg_Cont(Continuous_Model):
 
     def fit(self, fixed_intercept: float = 0):
-        '''
-        Fit a linear regression model, calculate GOF and AIC
+        '''Fits a linear regression model, calculate GOF and AIC
 
         Parameters
         ----------
-        fixed_intercept
+        fixed_intercept : float, default is 0
             a value that the the modeled line must run through
         
         Returns
@@ -204,14 +202,13 @@ class LinReg_Cont(Continuous_Model):
         # Get the AIC value
         self.calculate_aic(y, self.y_pred, self.params)
 
-    def predict_x(self, y):
-        '''
-        Predict the value of x (Dose) to achieve a specific Y (Response)
+    def predict_x(self, y: float):
+        '''Predicts the value of x (Dose) to achieve a specific Y (Response)
 
         Parameters
         ----------
-        y
-            the continuous response variable
+        y : float
+            the target response value
 
         Returns
         -------
@@ -226,13 +223,12 @@ class LinReg_Cont(Continuous_Model):
         x = (y - self.fixed_intercept) / self.params[0]
         return x if x != 0 else np.nan
     
-    def response_curve(self, steps = 10):
-        '''
-        Create a response curve
+    def response_curve(self, steps: float = 10):
+        '''Creates a response curve
         
         Parameters
         ----------
-        steps
+        steps : float
             the number of modeled points inbetween existing points
         
         Returns
@@ -260,8 +256,7 @@ class LinReg_Cont(Continuous_Model):
 class PolyReg_Cont(Continuous_Model):
     
     def fit(self, fixed_intercept: float = 0):
-        '''
-        Fit a polynomial regression model, calculate GOF and AIC
+        '''Fits a polynomial regression model, calculate GOF and AIC
 
         Parameters
         ----------
@@ -293,14 +288,13 @@ class PolyReg_Cont(Continuous_Model):
         # Get the AIC value
         self.calculate_aic(y, self.y_pred, self.params)
 
-    def predict_x(self, y):
-        '''
-        Predict the value of x (Dose) to achieve a specific Y (Response)
+    def predict_x(self, y: float):
+        '''Predicts the value of x (Dose) to achieve a specific Y (Response)
 
         Parameters
         ----------
-        y
-            the continuous response variable
+        y : float
+            the target response value
 
         Returns
         -------

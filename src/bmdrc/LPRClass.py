@@ -9,30 +9,29 @@ from .BinaryClass import DataClass
 
 
 class LPRClass(DataClass):
-    """
-    Generates a bmdrc object from larval photomotor response data, which must be in long format.
+    """Generates a bmdrc object from larval photomotor response data, which must be in long format.
 
     Parameters
     ----------
-    df
+    df : pd.DataFrame
         A pandas dataframe containing columns with the chemical, concentration, plate, well, time, and value information.
-    chemical
+    chemical : str
         A string indicating the name of the column containing the chemical IDs, which should be strings
-    plate
+    plate : str
         A string indicating the name of the column indicating the plate IDs, which should be strings
-    well
+    well : str
         A string indicating the name of the column with the well IDs, which should be strings
-    concentration
+    concentration : str
         A string indicating the name of the column containing the concentrations, which should be numerics
-    time
+    time : str
         A string indicating the name of the column containing time, which should be a string or integer. Strings should contain a number.
-    value
+    value : str
         A string indicating the name of the column containing the binary values, which should be 0 for absent, and 1 for present. Not used if the light photomotor response
-    cycle_length
+    cycle_length : float, default 20
         A numeric for the length of a light or dark cycle. Default is 20. The unit is a 6-second measure, so 20 six second measures is 2 minutes.
-    cycle_cooldown
+    cycle_cooldown : float, default 10
         A numeric for the length of time between cycles. Default is 10. The unit is a 6-second measure, so 10 six second measures is 1 minute.
-    starting_cycle
+    starting_cycle : str, either "light" or "dark", default "light"
         A string of either the "light" or "dark" cycle depending on whether the first measurement was a light or dark cycle. Default is "light".
     """
 
@@ -256,35 +255,26 @@ class LPRClass(DataClass):
 
         return self._df.merge(cycle_info)
 
-    def to_dichotomous(self, the_df, the_value):
-        """
-        Converts continuous AUC or MOV values to dichotomous (0/1) classification.
+    def to_dichotomous(self, the_df: pd.DataFrame, the_value: float):
+        """Converts continuous AUC or MOV values to dichotomous (0/1) classification.
+        Thresholds are computed from only the normally responding (positive-valued) control fish.
+        Control fish are classified as abnormal only if their value is negative (hypoactive).
+        Chemical-exposed fish are classified as abnormal if their value is negative (hypoactive),
+        or if their positive value is an outlier relative to the normal control distribution
+        (above Q3 + 1.5*IQR or below Q1 - 1.5*IQR using Tukey's method)."""
 
-        Per the paper methodology:
-        - Thresholds are computed from ONLY the normally responding (positive-valued) control fish.
-        - Control fish are classified as abnormal ONLY if their value is negative (hypoactive).
-        - Chemical-exposed fish are classified as abnormal if:
-            (a) their value is negative (hypoactive), OR
-            (b) their positive value is an outlier relative to the normal control distribution
-                (above Q3 + 1.5*IQR or below Q1 - 1.5*IQR using Tukey's method).
-
-        Returns a numpy array of 0/1 values aligned positionally with the input DataFrame.
-        """
-
+        # Start a working data.frame
         working = the_df[[self._chemical, self._plate, self._concentration, the_value]].copy()
 
-        # --------------------------------------------------------------------------
-        # Step 1: Compute outlier thresholds from ONLY normally responding controls
-        #         (positive endpoint values in the control group)
-        # --------------------------------------------------------------------------
+        ## Step 1: Compute outlier thresholds from positive endpoint controls (positive endpoing in control group)
         positive_controls = working[
             (working[self._concentration] == 0) & (working[the_value] > 0)
         ]
 
         # If there are no positive controls for a chemical-plate, thresholds will be NaN
-        # (handled gracefully by the left merge below)
         thresholds = (
-            positive_controls.groupby([self._chemical, self._plate])[the_value]
+            positive_controls
+            .groupby([self._chemical, self._plate])[the_value]
             .agg(Q1=lambda x: x.quantile(0.25), Q3 = lambda x: x.quantile(0.75))
             .reset_index()
         )
@@ -293,27 +283,21 @@ class LPRClass(DataClass):
         thresholds["High"] = thresholds["Q3"] + (1.5 * thresholds["IQR"])
         thresholds = thresholds[[self._chemical, self._plate, "Low", "High"]]
 
-        # --------------------------------------------------------------------------
-        # Step 2: Left merge to attach thresholds to all rows.
-        #         Plates with no positive controls get NaN thresholds (only hypoactivity
-        #         can be detected on those plates). Left merge preserves row order.
-        # --------------------------------------------------------------------------
+        ## Step 2: Add thresholds to all rows. Plates with no positive controls get NaN thresholds.
         merged = working.merge(
             thresholds, on = [self._chemical, self._plate], how = "left"
         ) 
 
-        # --------------------------------------------------------------------------
-        # Step 3: Apply DIFFERENT classification rules for controls vs. exposed fish
-        # --------------------------------------------------------------------------
+        ## Step 3: Add classification rules for exposed fish
         is_control = merged[self._concentration] == 0
         values = merged[the_value]
         low = merged["Low"]
         high = merged["High"]
 
-        # Controls: abnormal ONLY if hypoactive (negative value)
+        # Controls: abnormal only if hypoactive (negative value)
         control_abnormal = values < 0
 
-        # Chemical-exposed: abnormal if hypoactive OR positive outlier
+        # Chemical-exposed: abnormal if hypoactive or positive outlier
         exposed_abnormal = (
             (values < 0)
             | (values > high)
@@ -327,8 +311,8 @@ class LPRClass(DataClass):
         return result.astype(int)
 
     # LPR-specific function: Calculate AUC values
-    def calculate_aucs(self, cycles):
-        """Specific LPR function for calculating AUC values"""
+    def calculate_aucs(self, cycles: pd.DataFrame):
+        """Calculate AUC values, which is the difference in movement between night and day."""
 
         print("...calculating AUC values")
 

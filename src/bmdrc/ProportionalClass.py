@@ -7,12 +7,9 @@ from .filtering import min_concentration, correlation_score
 from .model_fitting import fit_the_models, gen_response_curve, fits_table
 from .output_modules import benchmark_dose, dose_table, report_binary
 
-__author__ = "David Degnan"
-
 
 class ProportionalClass():
-    '''
-    Generates a bmdrc object from proportions (ranging from 0 to 1). Does not contain the pre-processing & filtering options of BinaryClass.
+    '''Generates a bmdrc object from proportions (ranging from 0 to 1). Does not contain the pre-processing & filtering options of BinaryClass.
     Data must be in long format.
 
     Parameters

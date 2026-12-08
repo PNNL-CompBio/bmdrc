@@ -8,11 +8,8 @@ from .model_fitting_continuous import fit_continuous_models, gen_response_curve,
 from .output_modules_continuous import benchmark_dose, dose_table
 from .output_modules import report_binary
 
-__author__ = "David Degnan"
-
 class ContinuousClass():
-    '''
-    Generates a bmdrc object for continuous (numerical) data. Data must be in long format.
+    '''Generates a bmdrc object for continuous (numerical) data. Data must be in long format.
 
     Parameters
     ----------
@@ -94,7 +91,7 @@ class ContinuousClass():
     ## INIT DEFINITION ##
     #####################
 
-      # Define the input checking functions 
+    # Define the input checking functions 
     def __init__(self, df, chemical, concentration, endpoint, response):
         self.df = df
         self.chemical = chemical
