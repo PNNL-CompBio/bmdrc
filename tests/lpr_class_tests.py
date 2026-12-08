@@ -29,7 +29,8 @@ def test_lpr_class():
     )
     assert isinstance(LPR_Test, bmdrc.LPRClass.LPRClass)
     assert (LPR_Test.df.columns == ['chemical.id', 'conc', 'plate.id', 'well', 'endpoint', 'value']).all()
-    
+
+
 # Test wrong inputs for data.frame 
 def test_df():
 

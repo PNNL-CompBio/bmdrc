@@ -34,7 +34,7 @@ def benchmark_dose(self, path: str):
     BMDS = self.bmds
 
     # If modeled, the data passed all filters.
-    BMDS["Modeled_Flag"] = "Pass"
+    BMDS["Modeled_Flag"] = np.where(BMDS["Model"] == "No model converged", "Fail - no model converged", "Pass")
 
     # Add filtered data as needed
     if self.bmds_filtered is not None:
@@ -65,8 +65,13 @@ def benchmark_dose(self, path: str):
     # Add BMD10 and BMD50 flags
     BMDS_Final["BMD10_Flag"] = "Fail"
     BMDS_Final["BMD50_Flag"] = "Fail"
-    BMDS_Final.loc[(BMDS_Final["BMD10"] >= BMDS_Final["Min_Dose"]) & (BMDS_Final["BMD10"] <= BMDS_Final["Max_Dose"]), "BMD10_Flag"] = "Pass"
-    BMDS_Final.loc[(BMDS_Final["BMD50"] >= BMDS_Final["Min_Dose"]) & (BMDS_Final["BMD50"] <= BMDS_Final["Max_Dose"]), "BMD50_Flag"] = "Pass"
+
+    # A BMD between the control (0) and the lowest tested dose is an extrapolation, so use the lowest non-zero dose as the lower bound
+    lowest_dose = self.plate_groups[self.plate_groups[self.concentration] > 0].groupby("bmdrc.Endpoint.ID")[self.concentration].min()
+    lowest_dose = BMDS_Final["bmdrc.Endpoint.ID"].map(lowest_dose).fillna(BMDS_Final["Min_Dose"]).to_numpy()
+    for bmd in ["BMD10", "BMD50"]:
+        BMDS_Final.loc[(BMDS_Final[bmd] >= lowest_dose) & (BMDS_Final[bmd] <= BMDS_Final["Max_Dose"]), bmd + "_Flag"] = "Pass"
+        BMDS_Final.loc[(BMDS_Final[bmd] >= BMDS_Final["Min_Dose"]) & (BMDS_Final[bmd] < lowest_dose), bmd + "_Flag"] = "Fail - below lowest dose"
 
         ##################
     ## DATA QC FLAG ##
@@ -149,19 +154,15 @@ def dose_table(self, path: str):
     '''
         
     # Extract the specific dosages that were measured with their additional information
-    dose_table = self.df[[self.chemical, self.endpoint, self.concentration, self.response]].groupby([self.chemical, self.endpoint, self.concentration]).agg(["mean", "sem", "size"]).reset_index()
+    # Use "count" (non-NA responses) rather than "size" so degrees of freedom match the mean and sem
+    dose_table = self.df[[self.chemical, self.endpoint, self.concentration, self.response]].groupby([self.chemical, self.endpoint, self.concentration]).agg(["mean", "sem", "count"]).reset_index()
     dose_table.columns = [self.chemical, self.endpoint, self.concentration, "mean", "sem", "size"]
     dose_table["dof"] = dose_table["size"] - 1
     
     # Add 95% confidence intervals
-    dose_table["Low"] = np.nan
-    dose_table["High"] = np.nan
-    
-    # Add confidence intervals
-    for row in range(len(dose_table)):
-        CI = stats.t.interval(0.95, dose_table["dof"][row], loc = dose_table["mean"][row], scale = dose_table["sem"][row])
-        dose_table["Low"][row] = np.round(CI[0], 8) 
-        dose_table["High"][row] = np.round(CI[1], 8) 
+    low, high = stats.t.interval(0.95, dose_table["dof"], loc = dose_table["mean"], scale = dose_table["sem"])
+    dose_table["Low"] = np.round(low, 8)
+    dose_table["High"] = np.round(high, 8)
     
     # Select columns
     dose_table = dose_table[[self.chemical, self.endpoint, self.concentration, "mean", "Low", "High"]]

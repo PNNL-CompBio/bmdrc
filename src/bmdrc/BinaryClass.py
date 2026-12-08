@@ -8,15 +8,11 @@ from .filtering import make_plate_groups, negative_control, min_concentration, c
 from .model_fitting import fit_the_models, gen_response_curve, fits_table
 from .output_modules import benchmark_dose, dose_table, report_binary
 
-__author__ = "David Degnan"
-
 ## Guidance for all selections can be found here: https://www.epa.gov/sites/default/files/2015-01/documents/benchmark_dose_guidance.pdf
 ## Package built following the guidance from here: https://packaging.python.org/en/latest/tutorials/packaging-projects/
 
 class DataClass(object):
-    '''
-    An abstract class for some bmdrc datatypes
-    '''
+    '''An abstract class for some bmdrc datatypes, including LPR and binary data.'''
     
     ############################
     ## PRE-PROCESSING MODULES ##
@@ -87,37 +83,36 @@ class DataClass(object):
         report_binary(self, out_folder, report_name, file_type)
 
 class BinaryClass(DataClass):
-    '''
-    Generates a bmdrc object where input values are either a 0, 1, or NA. For propotional data, use ProportionalClass().
+    '''Generates a bmdrc object where input values are either a 0, 1, or NA. For propotional data, use ProportionalClass().
 
     
     Parameters
     ----------
-    df
+    df : pandas.DataFrame
         A pandas dataframe containing columns containing chemical, plate, well, concentration, endpoint (long format only), 
         value (long format only) information. If the data is in wide format, all additional columns are assumed to be endpoints.
 
-    chemical
+    chemical : str
         A string indicating the name of the column containing the chemical IDs, which should be strings.
 
-    plate
+    plate : str
         A string incidating the name of the column indicating the plate IDs, which should be strings.
 
-    well
+    well : str
         A string indicating the name of the column with the well IDs, which should be strings.
 
-    concentration
+    concentration : str
         A string indicating the name of the column containing the concentrations, which should be numerics.
 
-    endpoint
+    endpoint : str
         A string indicating the name of the column containing endpoints, which should be a string. 
         Note that this parameter is not needed if the data is in wide format. 
 
-    value
+    value : str
         A string indicating the name of the column containing the binary values, which should be 0 for absent, 
         and 1 for present. Note that this parameter is not needed if the data is in wide format.
 
-    format
+    format : str
         A string to indicate whether the data is in 'long' or 'wide' format. Wide format requires only the chemical, 
         plate, well, and concentration columns. The rest of the columns are assumed to be endpoints. Wide formats are 
         then converted to the long format.
@@ -174,9 +169,6 @@ class BinaryClass(DataClass):
         
         # Make this column a string
         self._df[chemicalname] = self._df[chemicalname].astype(str)
-
-        if any([" " in x for x in self._df[chemicalname].unique()]):
-            raise Exception("spaces are not permitted in chemical names. Check this column in your dataframe.")
         self._chemical = chemicalname
 
     @plate.setter

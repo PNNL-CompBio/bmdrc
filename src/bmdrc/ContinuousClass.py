@@ -8,11 +8,8 @@ from .model_fitting_continuous import fit_continuous_models, gen_response_curve,
 from .output_modules_continuous import benchmark_dose, dose_table
 from .output_modules import report_binary
 
-__author__ = "David Degnan"
-
 class ContinuousClass():
-    '''
-    Generates a bmdrc object for continuous (numerical) data. Data must be in long format.
+    '''Generates a bmdrc object for continuous (numerical) data. Data must be in long format.
 
     Parameters
     ----------
@@ -62,13 +59,13 @@ class ContinuousClass():
     ###########################
 
     @abstractmethod
-    def fit_models(self, fixed_intercept = 0, aic_threshold = 2, model_selection = "lowest BMDL", diagnostic_mode = False):
-        fit_continuous_models(self, fixed_intercept, aic_threshold, model_selection, diagnostic_mode)
+    def fit_models(self, fixed_intercept = 0, aic_threshold = 2, model_selection = "lowest BMDL", diagnostic_mode = False, maxfev = 10000):
+        fit_continuous_models(self, fixed_intercept, aic_threshold, model_selection, diagnostic_mode, maxfev)
 
     
     @abstractmethod
-    def response_curve(self, chemical_name, endpoint_name, model, fixed_intercept, add_bmds = False, steps = 10):
-        gen_response_curve(self, chemical_name, endpoint_name, model, fixed_intercept, add_bmds, steps)
+    def response_curve(self, chemical_name, endpoint_name, model, fixed_intercept, add_bmds = False, steps = 10, maxfev = None):
+        gen_response_curve(self, chemical_name, endpoint_name, model, fixed_intercept, add_bmds, steps, maxfev)
 
     ####################
     ## OUTPUT MODULES ##
@@ -83,8 +80,8 @@ class ContinuousClass():
         dose_table(self, path)
 
     @abstractmethod
-    def output_fits_table(self, fixed_intercept, path = None):
-        fits_table(self, fixed_intercept, path)
+    def output_fits_table(self, path = None, fixed_intercept = None, maxfev = None):
+        fits_table(self, path, fixed_intercept, maxfev)
 
     @abstractmethod
     def report(self, out_folder, report_name = "Benchmark Dose Curves", file_type = ".md"):
@@ -94,7 +91,7 @@ class ContinuousClass():
     ## INIT DEFINITION ##
     #####################
 
-      # Define the input checking functions 
+    # Define the input checking functions 
     def __init__(self, df, chemical, concentration, endpoint, response):
         self.df = df
         self.chemical = chemical
@@ -181,5 +178,6 @@ class ContinuousClass():
         if responsename in self.unacceptable:
             raise Exception(responsename + " is not a permitted name. Please rename this column.")
         self._df[responsename] = pd.to_numeric(self._df[responsename])
+        self._df = self._df.dropna(subset = [responsename]).reset_index(drop = True)
         self._response = responsename
 

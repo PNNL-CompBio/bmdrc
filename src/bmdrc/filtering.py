@@ -6,9 +6,10 @@ import numpy as np
 __author__ = "David Degnan"
 
 def make_plate_groups(self):
-    '''
-    Support function for the filter modules. Assign groups based on the chemical, concentration, plate, and endpoint. This step should be completed after all pre-processing steps are finished. 
-    This is pertinent to data collected on plates with wells (BinaryClass and LPRClass). Cases where there are no plates (ProportionalClass and ContinuousClass) have a variable assigned called
+    '''Assigns plate groups based on the chemical, concentration, plate, and endpoint. 
+    Used in filtering functions. This step should be completed after all pre-processing steps are finished. 
+    This is pertinent to data collected on plates with wells (BinaryClass and LPRClass). Cases where 
+    there are no plates (ProportionalClass and ContinuousClass) have a variable assigned called
     "NoClass". This does not disrupt any functionality, and prevents duplicative code.
     '''
 
@@ -54,10 +55,13 @@ def make_plate_groups(self):
     # Add a filtered reason status 
     self.plate_groups["bmdrc.filter.reason"] = ""
         
-def __negative_control_plot(neg_control_df):
-    '''
-    Support function for the filter modules. 
-    Return the negative control diagnostic plot. 
+def __negative_control_plot(neg_control_df: pd.DataFrame):
+    '''Build the negative control diagnostic plot. Support function for the filter modules.
+    
+    Parameters
+    ----------
+    neg_control_df : pd.DataFrame
+        A pandas DataFrame containing the negative control responses and their filter status.
     '''
 
     fig = plt.figure(figsize = (10, 5))
@@ -79,18 +83,17 @@ def __negative_control_plot(neg_control_df):
     return(fig)
 
 def negative_control(self, percentage: float, apply: bool, diagnostic_plot: bool):
-    '''
-    Filter to remove plates with unusually high expression in the controls. 
+    '''Filters plates with unusually high expression in the controls. 
 
     Parameters
     -----------
-    percentage
+    percentage : float
         A float between 0 and 100 indicating the percentage of phenotypic expression in the controls that is permissable. Default is 50. 
     
-    apply
-        A boolean to determine whether the filter should be applied. Default is False. 
+    apply : bool
+        A boolean to determine whether to apply the filter. Default is False.
     
-    diagnostic_plot
+    diagnostic_plot : bool
         A boolean to determine whether to make a diagnostic plot if apply is False. Default is False.
     '''
 
@@ -124,7 +127,15 @@ def negative_control(self, percentage: float, apply: bool, diagnostic_plot: bool
     NegControls = self.plate_groups[self.plate_groups[self.concentration] == 0].copy()
 
     # Calculate responses in negative controls
-    NegControlRes = pd.DataFrame((NegControls["bmdrc.num.affected"] / NegControls["bmdrc.num.nonna"])).value_counts().rename_axis("Response").reset_index().rename(columns = {"count":"Count"}).sort_values(by = ["Response"]).reset_index(drop=True)
+    NegControlRes = (
+        pd.DataFrame((NegControls["bmdrc.num.affected"] / NegControls["bmdrc.num.nonna"]))
+        .value_counts()
+        .rename_axis("Response")
+        .reset_index()
+        .rename(columns = {"count":"Count"})
+        .sort_values(by = ["Response"])
+        .reset_index(drop=True)
+    )
     
     # Multiply Response by 100 to make it a percentage
     NegControlRes["Response"] = NegControlRes["Response"] * 100
@@ -164,10 +175,13 @@ def negative_control(self, percentage: float, apply: bool, diagnostic_plot: bool
             self.plate_groups.loc[self.plate_groups["bmdrc.Plate.ID"].isin(Plates), "bmdrc.filter.reason"] + " negative_control_filter"
         
 
-def __negative_control_plot_continuous(neg_counts):
-    '''
-    Support function for the filter modules. 
-    Returns the negative control diagnostic plot for continuous data.
+def __negative_control_plot_continuous(neg_counts: pd.DataFrame):
+    '''Builds the negative control diagnostic plot for continuous data.
+
+    Parameters
+    ----------
+    neg_counts : pd.DataFrame
+        A data frame containing the counts of chemical and endpoint combinations and their filter status.
     '''
 
     fig = plt.figure(figsize = (10, 5))
@@ -187,15 +201,14 @@ def __negative_control_plot_continuous(neg_counts):
     return(fig)
 
 def negative_control_continuous(self, apply: bool, diagnostic_plot: bool):
-    '''
-    Remove continuous data points where the range of the maximum non-control response minus the minimum
+    '''Removes continuous data points where the range of the maximum non-control response minus the minimum
     non-control response is less than the 95% confidence interval of the negative response.
 
     Parameters 
     -----------
-    apply
+    apply : bool
         A boolean to determine whether the filter should be applied. Default is False.
-    diagnostic_plot
+    diagnostic_plot : bool
         A boolean to determine whether to return a diagnostic plot if apply is False. Default is False.
     '''
 
@@ -251,7 +264,15 @@ def negative_control_continuous(self, apply: bool, diagnostic_plot: bool):
     control_ranges = self.plate_groups[self.plate_groups[self.concentration] == 0].groupby("bmdrc.Endpoint.ID").apply(__calc_95_ci)
 
     # Get the mean range for each endpoint and merge with control confidence intervals
-    mean_ranges = self.plate_groups[self.plate_groups[self.concentration] != 0].groupby(["bmdrc.Endpoint.ID", self.concentration]).mean(self.response).reset_index().groupby("bmdrc.Endpoint.ID").apply(__mean_range).reset_index(name = "mean_range")
+    mean_ranges = (
+        self.plate_groups[self.plate_groups[self.concentration] != 0]
+        .groupby(["bmdrc.Endpoint.ID", self.concentration])[[self.response]]
+        .mean()
+        .reset_index()
+        .groupby("bmdrc.Endpoint.ID")
+        .apply(__mean_range)
+        .reset_index(name = "mean_range")
+    )
 
     # Merge datasets together and determine whether to keep or remove based on whether the mean range is greater than the confidence interval width
     NegControlRes = mean_ranges.merge(control_ranges, left_on = "bmdrc.Endpoint.ID", right_index = True).assign(Filter = lambda x: x["mean_range"] > x["ci_width"])
@@ -286,10 +307,13 @@ def negative_control_continuous(self, apply: bool, diagnostic_plot: bool):
         self.plate_groups.loc[self.plate_groups["bmdrc.Endpoint.ID"].isin(Endpoints), "bmdrc.filter.reason"] =  \
             self.plate_groups.loc[self.plate_groups["bmdrc.Endpoint.ID"].isin(Endpoints), "bmdrc.filter.reason"] + " negative_control_filter"
 
-def __min_concentration_plot(min_concentration_df):
-    '''
-    Support function for the filter modules. 
-    Returns the minimum concentration diagnostic plot. 
+def __min_concentration_plot(min_concentration_df: pd.DataFrame):
+    '''Builds the minimum concentration diagnostic plot.
+
+    Parameters
+    ----------
+    min_concentration_df : pd.DataFrame
+        A data frame containing the counts of chemical and endpoint combinations and their filter status.
     '''
 
     fig = plt.figure(figsize = (10, 5))
@@ -313,19 +337,16 @@ def __min_concentration_plot(min_concentration_df):
     return(fig)
 
 def min_concentration(self, count: int, apply: bool, diagnostic_plot: bool): 
-    '''
-    Filter to remove endpoints without enough concentration measurements. This count does not include
+    '''Filters endpoints without enough concentration measurements. This count does not include
     the baseline/control measurement of a concentration of 0. 
 
     Parameters
     ----------
-    count
+    count : int
         An integer indicating the minimum number of concentrations an endpoint and chemical combination needs. Default is 3. 
-
-    apply
+    apply : bool
         A boolean to indicate whether the filter should be applied. Default is False. 
-
-    diagnostic_plot
+    diagnostic_plot : bool
         A boolean to determine whether to make a diagnostic plot if apply is False. Default is False.
     '''
 
@@ -355,7 +376,14 @@ def min_concentration(self, count: int, apply: bool, diagnostic_plot: bool):
     PlateGroupsNonZero = self.plate_groups[self.plate_groups[self.concentration] != 0]
 
     # Get a count per concentration group
-    ConcCount = PlateGroupsNonZero.loc[PlateGroupsNonZero["bmdrc.filter"] == "Keep", ["bmdrc.Endpoint.ID", self.concentration]].groupby("bmdrc.Endpoint.ID").nunique().reset_index().rename(columns = {self.concentration:"NumConc"})
+    ConcCount = (
+        PlateGroupsNonZero
+        .loc[PlateGroupsNonZero["bmdrc.filter"] == "Keep", ["bmdrc.Endpoint.ID", self.concentration]]
+        .groupby("bmdrc.Endpoint.ID")
+        .nunique()
+        .reset_index()
+        .rename(columns = {self.concentration:"NumConc"})
+    )
 
     # Get summary counts of counts
     ConcCountSum = ConcCount["NumConc"].value_counts().reset_index().rename(columns = {"count":"Count"}).sort_values(["NumConc"])
@@ -393,10 +421,19 @@ def min_concentration(self, count: int, apply: bool, diagnostic_plot: bool):
             self.plate_groups.loc[self.plate_groups["bmdrc.Endpoint.ID"].isin(EndpointRemoval), "bmdrc.filter.reason"] + " min_concentration_filter"
 
 
-def __correlation_score_plot(correlation_score, threshold, between: bool = False):
-    '''
-    Support function for the filter modules. 
-    Returns the distribution of correlation scores. 
+def __correlation_score_plot(correlation_score: pd.DataFrame, threshold: float, between: bool = False):
+    '''Plots the distribution of correlation scores and those that fall below, or outside, the threshold.
+
+    Parameters
+    ----------
+    correlation_score : pd.DataFrame
+        A DataFrame containing Spearman correlation scores and their filter status.
+
+    threshold : float
+        The correlation score threshold.
+
+    between : bool, default False
+        If True, marks both positive and negative thresholds; otherwise, marks the threshold.
     '''
 
     fig = plt.figure(figsize = (10, 5))
@@ -435,21 +472,18 @@ def __correlation_score_plot(correlation_score, threshold, between: bool = False
     return(fig)
 
 def correlation_score(self, score: float, apply: bool, diagnostic_plot: bool, direction: str = "below"): 
-    '''
-    Filter to remove endpoints with low correlation score thresholds.
+    '''Filters endpoints with low correlation score thresholds.
 
     Parameters
     ----------
-    score 
-        A threshold for the correlation score as a float (ranging from -1 to 1). 
-
-    apply
+    score : float, ranging from -1 to 1
+        A threshold for the correlation score as a float (ranging from -1 to 1). Values outside this range are clamped to -1 or 1.
+    apply : bool
         A boolean to determine whether the filter is applied to the data. Default is False. 
-
-    diagnostic_plot
+    diagnostic_plot : bool
         A boolean to determine whether to make a diagnostic plot if apply is False. Default is False.
-
-    direction
+    direction : str, either "below", "above", or "between", default "below"
+        The direction in which correlation scores are filtered relative to the threshold.
         Whether the removed data should be "below" or "above" the threshold. Users may also specify
         "between" where values are removed between the threshold and -1 * the threshold.
     '''
